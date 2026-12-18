@@ -1,5 +1,4 @@
 const std = @import("std");
-const CTranslator = @import("translate_c").Translator;
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -16,15 +15,13 @@ pub fn build(b: *std.Build) void {
         .wayland = true,
     });
 
-    const translate_c = b.dependency("translate_c", .{});
-
-    const trans_glfw = CTranslator.init(b, translate_c, .{
-        .c_source_file = b.path("c.h"),
+    const trans_glfw = b.addTranslateC(.{
+        .root_source_file = b.path("c.h"),
         .target = target,
         .optimize = optimize,
     });
-    trans_glfw.addIncludePath(glfw.artifact("glfw").getEmittedIncludeTree());
-    trans_glfw.addIncludePath(vk_headers.path("include"));
+    trans_glfw.addSystemIncludePath(glfw.artifact("glfw").getEmittedIncludeTree());
+    trans_glfw.addSystemIncludePath(vk_headers.path("include"));
 
     const registry_path: std.Build.LazyPath = if (maybe_override_registry) |override_registry|
         .{ .cwd_relative = override_registry }
@@ -43,7 +40,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
             .optimize = optimize,
             .imports = &.{
-                .{ .name = "c", .module = trans_glfw.mod },
+                .{ .name = "c", .module = trans_glfw.createModule() },
                 .{ .name = "vulkan", .module = vulkan },
             },
         }),
